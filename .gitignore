@@ -54,3 +54,4 @@ crash.log
 
 # Coverage report (generated in CI)
 coverage.xml
+logs/

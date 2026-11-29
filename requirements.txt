@@ -49,3 +49,6 @@ pytest-cov==5.0.0
 # on Python images that no longer bundle setuptools by default. Pin below 81
 # because setuptools 81 removed the pkg_resources module.
 setuptools<81
+
+# MLflow 2.14 imports pool classes removed in SQLAlchemy 2.1
+sqlalchemy>=2.0,<2.1

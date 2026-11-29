@@ -1,0 +1,69 @@
+# GitHub Actions quality gate for the taxi-forecasting project.
+#
+# Mirrors the course quality gate (buildspec.yml pre_build + scripts/ci_local.ps1):
+#   1. Ruff lint
+#   2. Pytest with coverage (fail_under = 75 in pyproject.toml)
+#   3. Terraform fmt/validate (no backend, no AWS credentials)
+#
+# Image build/push and ECS rollout stay in the AWS CodeBuild path (buildspec.yml),
+# because the image bakes trained model artifacts that are not committed to git.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-quality-gate:
+    name: Lint, tests and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Ruff lint
+        run: ruff check .
+
+      - name: Pytest with coverage
+        run: pytest --cov=src --cov-report=term-missing --cov-report=xml
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+
+  terraform-checks:
+    name: Terraform fmt and validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform fmt
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init (no backend)
+        run: terraform init -backend=false
+
+      - name: Terraform validate
+        run: terraform validate

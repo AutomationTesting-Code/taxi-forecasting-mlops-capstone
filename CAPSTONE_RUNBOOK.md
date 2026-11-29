@@ -217,3 +217,23 @@ which is above the 1.5 threshold. These are operational slices, not
 demographic groups. Possible mitigations: more months of data, more Bronx and
 airport samples, airport-specific features, or documenting airport trips as
 out of scope.
+| 4 CI | GitHub Actions run 46265139330 | Both jobs green: "Lint, tests and coverage" and "Terraform fmt and validate" |
+| 4 Container | `docker ps` -> `taxi-api-capstone` | `taxi-forecasting-api:capstone` Up (healthy) on 8001; `/health` ok; same $20.16 fare |
+| 8 Golden path | `bash scripts/golden_path.sh` | 13/13 stages OK, "GOLDEN PATH COMPLETE" (logs in `logs/golden_path/<run-id>/`) |
+
+Repository: https://github.com/AutomationTesting-Code/taxi-forecasting-mlops-capstone
+CI runs: https://github.com/AutomationTesting-Code/taxi-forecasting-mlops-capstone/actions
+
+Note: each golden-path run retrains and registers a new model version
+(`latest` moves). The already-running API keeps the version it loaded at
+startup, so restart it if you want it to serve the newest version.
+
+### Running the Docker container (Phase 4)
+
+```bash
+python -m scripts.make_mlflow_portable --src mlflow.db --dest mlflow.container.db --new-base file:///app/mlruns
+docker build -f docker/Dockerfile -t taxi-forecasting-api:capstone .
+docker run -d --name taxi-api-capstone -p 8001:8000 taxi-forecasting-api:capstone
+docker ps
+curl -s http://127.0.0.1:8001/health
+```
